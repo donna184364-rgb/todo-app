@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>할 일 목록</title>
+<style>
+  :root {
+    --bg: #f4f4f5;
+    --surface: #ffffff;
+    --border: #e4e4e7;
+    --text-primary: #18181b;
+    --text-secondary: #71717a;
+    --text-muted: #a1a1aa;
+    --accent: #27272a;
+    --accent-hover: #000000;
+    --done-bg: #fafafa;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 60px 20px;
+    background: var(--bg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", Arial, sans-serif;
+    color: var(--text-primary);
+  }
+
+  .app {
+    width: 100%;
+    max-width: 480px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  }
+
+  h1 {
+    font-size: 20px;
+    font-weight: 700;
+    margin: 0 0 8px;
+    color: var(--text-primary);
+  }
+
+  .remaining-count {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 20px;
+  }
+
+  .sync-status {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .sync-status.ok::before {
+    content: "● ";
+    color: #22c55e;
+  }
+
+  .sync-status.error::before {
+    content: "● ";
+    color: #ef4444;
+  }
+
+  .sync-status.pending::before {
+    content: "● ";
+    color: #a1a1aa;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+
+  #todo-input {
+    flex: 1;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 14px;
+    color: var(--text-primary);
+    background: var(--surface);
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+
+  #todo-input::placeholder {
+    color: var(--text-muted);
+  }
+
+  #todo-input:focus {
+    border-color: var(--accent);
+  }
+
+  #add-btn {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease;
+  }
+
+  #add-btn:hover {
+    background: var(--accent-hover);
+  }
+
+  #add-btn:active {
+    transform: scale(0.96);
+  }
+
+  .section {
+    margin-bottom: 8px;
+  }
+
+  .section-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin: 20px 0 10px;
+  }
+
+  .section-title:first-child {
+    margin-top: 0;
+  }
+
+  ul.list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  li.item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    transition: background 0.15s ease;
+  }
+
+  li.item.done {
+    background: var(--done-bg);
+  }
+
+  .checkbox {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    border: 2px solid var(--text-muted);
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+
+  li.item.done .checkbox {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .checkbox svg {
+    width: 12px;
+    height: 12px;
+    opacity: 0;
+    transition: opacity 0.1s ease;
+  }
+
+  li.item.done .checkbox svg {
+    opacity: 1;
+  }
+
+  .label {
+    flex: 1;
+    font-size: 14px;
+    color: var(--text-primary);
+    word-break: break-word;
+  }
+
+  li.item.done .label {
+    color: var(--text-muted);
+    text-decoration: line-through;
+  }
+
+  .done-date {
+    flex-shrink: 0;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .delete-btn {
+    flex-shrink: 0;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 16px;
+    cursor: pointer;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .delete-btn:hover {
+    background: var(--bg);
+    color: var(--text-primary);
+  }
+
+  .empty {
+    color: var(--text-muted);
+    font-size: 13px;
+    padding: 8px 2px;
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <h1>할 일 목록</h1>
+    <div id="sync-status" class="sync-status">연결 중...</div>
+    <div id="remaining-count" class="remaining-count">남은 할 일: 0개</div>
+
+    <div class="input-row">
+      <input id="todo-input" type="text" placeholder="할 일을 입력하세요" maxlength="200" />
+      <button id="add-btn" aria-label="추가">+</button>
+    </div>
+
+    <div class="section">
+      <div class="section-title">할 일</div>
+      <ul id="todo-list" class="list"></ul>
+      <div id="todo-empty" class="empty" style="display:none;">할 일이 없습니다.</div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">한 일</div>
+      <ul id="done-list" class="list"></ul>
+      <div id="done-empty" class="empty" style="display:none;">완료한 일이 없습니다.</div>
+    </div>
+  </div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+  // ▼▼▼ Firebase 프로젝트 설정값으로 바꿔주세요 (Firebase 콘솔 > 프로젝트 설정 > 일반 > 내 앱) ▼▼▼
+  const firebaseConfig = {
+    apiKey: "AIzaSyAhkbO2jLM0UyMRB9MSNYRfnUD8wuEvADY",
+    authDomain: "project00-d454f.firebaseapp.com",
+    projectId: "project00-d454f",
+    storageBucket: "project00-d454f.firebasestorage.app",
+    messagingSenderId: "11386945569",
+    appId: "1:11386945569:web:ff01ecc6024d941761e360",
+  };
+  // 모든 기기가 같은 목록을 보게 하는 공유 문서 경로 (원하면 다른 이름으로 바꿔도 됨)
+  const SHARED_DOC_PATH = ["todo-app", "shared-list"];
+
+  const STORAGE_KEY = "todo-app-items";
+
+  const input = document.getElementById("todo-input");
+  const addBtn = document.getElementById("add-btn");
+  const todoList = document.getElementById("todo-list");
+  const doneList = document.getElementById("done-list");
+  const todoEmpty = document.getElementById("todo-empty");
+  const doneEmpty = document.getElementById("done-empty");
+  const remainingCount = document.getElementById("remaining-count");
+  const syncStatus = document.getElementById("sync-status");
+
+  function loadLocalItems() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveLocalItems(items) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  }
+
+  let items = loadLocalItems();
+  let docRef = null;
+  let applyingRemoteUpdate = false;
+  const isFirebaseConfigured = firebaseConfig.apiKey !== "YOUR_API_KEY";
+
+  function setSyncStatus(state, text) {
+    syncStatus.className = "sync-status " + state;
+    syncStatus.textContent = text;
+  }
+
+  function saveItems(nextItems) {
+    items = nextItems;
+    saveLocalItems(items);
+    if (docRef && !applyingRemoteUpdate) {
+      docRef.set({ items }).catch(() => setSyncStatus("error", "동기화 실패 (오프라인?)"));
+    }
+  }
+
+  if (isFirebaseConfigured) {
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    setSyncStatus("pending", "연결 중...");
+
+    auth
+      .signInAnonymously()
+      .catch(() => setSyncStatus("error", "로그인 실패"));
+
+    auth.onAuthStateChanged((user) => {
+      if (!user) return;
+      docRef = db.collection(SHARED_DOC_PATH[0]).doc(SHARED_DOC_PATH[1]);
+      docRef.onSnapshot(
+        (snap) => {
+          const data = snap.data();
+          if (data && Array.isArray(data.items)) {
+            applyingRemoteUpdate = true;
+            items = data.items;
+            saveLocalItems(items);
+            render();
+            applyingRemoteUpdate = false;
+          } else {
+            // 문서가 아직 없으면 로컬(오프라인) 데이터로 최초 생성
+            docRef.set({ items });
+          }
+          setSyncStatus("ok", "모든 기기와 동기화됨");
+        },
+        () => setSyncStatus("error", "동기화 실패 (오프라인?)")
+      );
+    });
+  } else {
+    setSyncStatus("error", "Firebase 설정이 필요합니다 (이 기기에만 저장됨)");
+  }
+
+  function render() {
+    todoList.innerHTML = "";
+    doneList.innerHTML = "";
+
+    const todos = items.filter((i) => !i.done);
+    const dones = items.filter((i) => i.done);
+
+    todoEmpty.style.display = todos.length ? "none" : "block";
+    doneEmpty.style.display = dones.length ? "none" : "block";
+    remainingCount.textContent = `남은 할 일: ${todos.length}개`;
+
+    items.forEach((item) => {
+      const li = document.createElement("li");
+      li.className = "item" + (item.done ? " done" : "");
+
+      const checkbox = document.createElement("div");
+      checkbox.className = "checkbox";
+      checkbox.innerHTML =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+      checkbox.addEventListener("click", () => toggleItem(item.id));
+
+      const label = document.createElement("span");
+      label.className = "label";
+      label.textContent = item.text;
+
+      const deleteBtn = document.createElement("button");
+      deleteBtn.className = "delete-btn";
+      deleteBtn.textContent = "×";
+      deleteBtn.setAttribute("aria-label", "삭제");
+      deleteBtn.addEventListener("click", () => deleteItem(item.id));
+
+      li.appendChild(checkbox);
+      li.appendChild(label);
+
+      if (item.done && item.doneAt) {
+        const dateSpan = document.createElement("span");
+        dateSpan.className = "done-date";
+        dateSpan.textContent = formatDate(item.doneAt);
+        li.appendChild(dateSpan);
+      }
+
+      li.appendChild(deleteBtn);
+
+      (item.done ? doneList : todoList).appendChild(li);
+    });
+  }
+
+  function addItem() {
+    const text = input.value.trim();
+    if (!text) return;
+    items.push({ id: Date.now(), text, done: false });
+    input.value = "";
+    saveItems(items);
+    render();
+    input.focus();
+  }
+
+  function toggleItem(id) {
+    items = items.map((i) =>
+      i.id === id
+        ? i.done
+          ? { ...i, done: false, doneAt: null }
+          : { ...i, done: true, doneAt: Date.now() }
+        : i
+    );
+    saveItems(items);
+    render();
+  }
+
+  function formatDate(timestamp) {
+    const d = new Date(timestamp);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    return `${yyyy}.${mm}.${dd}`;
+  }
+
+  function deleteItem(id) {
+    items = items.filter((i) => i.id !== id);
+    saveItems(items);
+    render();
+  }
+
+  addBtn.addEventListener("click", addItem);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") addItem();
+  });
+
+  render();
+</script>
+</body>
+</html>
